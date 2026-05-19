@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BusinessStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  BOT
+}
+
+model User {
+  id         String     @id @default(uuid())
+  email      String     @unique
+  password   String
+  firstName  String
+  phone      String
+  businesses Business[]
+  payments   Payment[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Business {
+  id                  String         @id @default(uuid())
+  userId              String
+  name                String
+  status              BusinessStatus @default(INACTIVE)
+  subscriptionEndDate DateTime?
+  user                User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data                BusinessData?
+  payments            Payment[]
+  chatSessions        ChatSession[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+}
+
+model BusinessData {
+  id           String   @id @default(uuid())
+  businessId   String   @unique
+  description  String
+  tone         String
+  faq          Json
+  workingHours Json
+  business     Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Payment {
+  id         String        @id @default(uuid())
+  userId     String
+  businessId String
+  amount     Int
+  status     PaymentStatus @default(PENDING)
+  stripeId   String?       @unique
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  createdAt  DateTime      @default(now())
+}
+
+model ChatSession {
+  id         String    @id @default(uuid())
+  businessId String
+  business   Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  messages   Message[]
+  createdAt  DateTime  @default(now())
+}
+
+model Message {
+  id        String      @id @default(uuid())
+  sessionId String
+  role      MessageRole
+  content   String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+}
